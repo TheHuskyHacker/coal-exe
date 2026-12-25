@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>coal.exe</title>
+<meta name="claude:search" content="A joke Christmas program styled like a retro Windows executable. coal.exe tells the user they've been naughty and gives them a lump of coal for Christmas, with retro UI, scanlines, fake loading bars, and dramatic reveals.">
+<style>
+  :root {
+    --win-bg: #c0c0c0;
+    --win-title: #000080;
+    --win-title-text: #fff;
+    --win-border-light: #fff;
+    --win-border-dark: #808080;
+    --win-border-darker: #000;
+    --btn-face: #c0c0c0;
+    --text: #000;
+    --green: #00aa00;
+    --red: #cc0000;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  @font-face {
+    font-family: 'Pixel';
+    src: url('data:font/woff2;base64,') format('woff2');
+  }
+  body {
+    background: #008080;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .scanlines {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .desktop-icons {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 1;
+  }
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: default;
+  }
+  .desktop-icon-img {
+    width: 48px;
+    height: 48px;
+    font-size: 40px;
+    line-height: 48px;
+    text-align: center;
+  }
+  .desktop-icon-label {
+    color: #fff;
+    font-size: 11px;
+    text-shadow: 1px 1px 2px #000;
+    text-align: center;
+  }
+
+  .taskbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 36px;
+    background: var(--win-bg);
+    border-top: 2px solid var(--win-border-light);
+    display: flex;
+    align-items: center;
+    padding: 2px 4px;
+    z-index: 999;
+  }
+  .start-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    height: 28px;
+    background: var(--btn-face);
+    border: 2px outset var(--win-border-light);
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .start-btn:active { border-style: inset; }
+  .start-logo { font-size: 18px; }
+  .taskbar-clock {
+    margin-left: auto;
+    padding: 2px 10px;
+    border: 1px inset var(--win-border-dark);
+    font-size: 12px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+  }
+
+  .window {
+    position: relative;
+    width: 520px;
+    max-width: 95vw;
+    background: var(--win-bg);
+    border: 2px solid var(--win-border-darker);
+    border-top-color: var(--win-border-light);
+    border-left-color: var(--win-border-light);
+    box-shadow: 2px 2px 0 var(--win-border-darker);
+    z-index: 10;
+  }
+  .title-bar {
+    background: linear-gradient(90deg, var(--win-title), #1084d0);
+    color: var(--win-title-text);
+    padding: 3px 4px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: bold;
+    user-select: none;
+  }
+  .title-bar-text { flex: 1; padding-left: 4px; }
+  .title-bar-controls { display: flex; gap: 2px; }
+  .title-bar-controls button {
+    width: 20px;
+    height: 20px;
+    background: var(--btn-face);
+    border: 2px outset var(--win-border-light);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+  }
+
+  .window-body {
+    padding: 16px;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 16px;
+  }
+
+  .progress-container {
+    width: 100%;
+    max-width: 400px;
+  }
+  .progress-label {
+    font-size: 12px;
+    margin-bottom: 6px;
+    text-align: left;
+    color: var(--text);
+  }
+  .progress-bar {
+    width: 100%;
+    height: 20px;
+    border: 2px inset var(--win-border-dark);
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--win-title);
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .status-text {
+    font-size: 12px;
+    color: var(--text);
+    min-height: 1.5em;
+  }
+
+  .coal-icon {
+    font-size: 100px;
+    animation: drop 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    opacity: 0;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+  }
+  @keyframes drop {
+    0% { transform: translateY(-80px) scale(0.5); opacity: 0; }
+    60% { transform: translateY(10px) scale(1.05); opacity: 1; }
+    80% { transform: translateY(-5px) scale(0.98); }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  .verdict {
+    font-size: 22px;
+    font-weight: bold;
+    color: var(--red);
+    opacity: 0;
+    animation: fadeUp 0.5s 0.3s forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message-box {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.6s forwards;
+    max-width: 380px;
+  }
+
+  .btn-98 {
+    padding: 4px 24px;
+    background: var(--btn-face);
+    border: 2px outset var(--win-border-light);
+    font-size: 12px;
+    cursor: pointer;
+    min-width: 80px;
+  }
+  .btn-98:active { border-style: inset; }
+  .btn-98:focus { outline: 1px dotted #000; outline-offset: -4px; }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    animation: fadeUp 0.5s 0.9s forwards;
+  }
+
+  .snow {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 999;
+    overflow: hidden;
+  }
+  .snowflake {
+    position: absolute;
+    top: -10px;
+    color: #fff;
+    font-size: 14px;
+    opacity: 0.8;
+    animation: fall linear infinite;
+    text-shadow: 0 0 3px rgba(255,255,255,0.5);
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10px) rotate(0deg); }
+    100% { transform: translateY(105vh) rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .coal-icon, .verdict, .message-box, .btn-row { opacity: 1; }
+  }
+
+  .hidden { display: none; }
+
+  .naughty-meter {
+    width: 100%;
+    max-width: 300px;
+  }
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .meter-bar {
+    height: 16px;
+    border: 2px inset var(--win-border-dark);
+    background: linear-gradient(90deg, #00aa00 0%, #aaaa00 40%, #cc6600 70%, #cc0000 100%);
+    position: relative;
+  }
+  .meter-needle {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 4px;
+    background: #000;
+    transition: left 1s ease-in-out;
+    left: 0%;
+  }
+
+  .stocking {
+    font-size: 60px;
+    animation: swing 2s ease-in-out infinite;
+    display: inline-block;
+  }
+  @keyframes swing {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+  }
+
+  .error-window {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 100;
+  }
+  .error-body {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 16px;
+  }
+  .error-icon { font-size: 36px; }
+  .error-text { font-size: 13px; text-align: left; }
+  .error-btn-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<div class="snow" id="snow"></div>
+
+<div class="desktop-icons">
+  <div class="desktop-icon">
+    <div class="desktop-icon-img">🖥️</div>
+    <div class="desktop-icon-label">My Computer</div>
+  </div>
+  <div class="desktop-icon">
+    <div class="desktop-icon-img">🗑️</div>
+    <div class="desktop-icon-label">Recycle Bin</div>
+  </div>
+  <div class="desktop-icon">
+    <div class="desktop-icon-img">🪨</div>
+    <div class="desktop-icon-label">coal.exe</div>
+  </div>
+</div>
+
+<div class="window" id="mainWindow">
+  <div class="title-bar">
+    <span class="title-bar-text">🎄 coal.exe - Santa's Naughty/Nice Analyzer v3.12</span>
+    <div class="title-bar-controls">
+      <button aria-label="Minimize">_</button>
+      <button aria-label="Maximize">□</button>
+      <button aria-label="Close" id="closeBtn">×</button>
+    </div>
+  </div>
+  <div class="window-body" id="windowBody">
+    <!-- Phase 1: Loading -->
+    <div id="phase1">
+      <div class="stocking">🧦</div>
+      <p style="font-size:14px; font-weight:bold; margin-bottom:8px;">
+        Santa's Naughty/Nice Analyzer v3.12
+      </p>
+      <p style="font-size:11px; color:#555; margin-bottom:12px;">
+        Licensed to: North Pole Enterprises &copy; 2026
+      </p>
+      <div class="progress-container">
+        <div class="progress-label" id="progressLabel">Initializing naughty_list.db...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="status-text" id="statusText"></div>
+    </div>
+
+    <!-- Phase 2: Scanning -->
+    <div id="phase2" class="hidden">
+      <p style="font-size:14px; font-weight:bold;">🔍 Behavioral Analysis in Progress...</p>
+      <div class="progress-container">
+        <div class="progress-label" id="scanLabel">Scanning browser history...</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="scanFill"></div>
+        </div>
+      </div>
+      <div class="status-text" id="scanStatus"></div>
+      <div class="naughty-meter" id="meter" style="margin-top:12px;">
+        <p style="font-size:11px; margin-bottom:4px;">NAUGHTY-O-METER&trade;</p>
+        <div class="meter-bar">
+          <div class="meter-needle" id="needle"></div>
+        </div>
+        <div class="meter-label">
+          <span>Nice</span>
+          <span>Naughty</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 3: Result -->
+    <div id="phase3" class="hidden">
+      <div class="coal-icon">🪨</div>
+      <div class="verdict">VERDICT: NAUGHTY</div>
+      <div class="message-box">
+        <p><strong>NOTICE:</strong> After thorough analysis of 847,293 behavioral data points, Santa's algorithm has determined that you have been <span style="color:#cc0000">irredeemably naughty</span> this year.</p>
+        <br>
+        <p>Your stocking has been filled with <strong>premium artisanal coal</strong>&nbsp;(sustainably sourced).</p>
+        <br>
+        <p style="font-size:11px; color:#666;">Merry Christmas, you filthy animal. 🎄</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn-98" id="appealBtn">File Appeal</button>
+        <button class="btn-98" id="okBtn">OK 😢</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Appeal denied error box -->
+<div class="window error-window hidden" id="errorBox" style="width:340px;">
+  <div class="title-bar">
+    <span class="title-bar-text">⚠️ Appeal Denied</span>
+    <div class="title-bar-controls">
+      <button aria-label="Close" id="errorClose">×</button>
+    </div>
+  </div>
+  <div class="error-body">
+    <div class="error-icon">⛔</div>
+    <div class="error-text">
+      <p><strong>ERROR 0xC0A1:</strong> Appeal rejected.</p>
+      <br>
+      <p>Santa has reviewed your case and says:</p>
+      <p style="font-style:italic; margin-top:4px;">"Lol no. You know what you did."</p>
+    </div>
+  </div>
+  <div class="error-btn-row">
+    <button class="btn-98" id="errorOk">OK</button>
+  </div>
+</div>
+
+<!-- Merry Christmas box -->
+<div class="window error-window hidden" id="merryBox" style="width:360px;">
+  <div class="title-bar" style="background: linear-gradient(90deg, #006400, #cc0000);">
+    <span class="title-bar-text">🎅 Message from Santa</span>
+    <div class="title-bar-controls">
+      <button aria-label="Close" id="merryClose">×</button>
+    </div>
+  </div>
+  <div class="error-body">
+    <div class="error-icon">🎁</div>
+    <div class="error-text">
+      <p>Just kidding! Santa knows you've been doing your best this year.</p>
+      <br>
+      <p><strong>Merry Christmas!</strong> 🎄🎁⛄</p>
+      <br>
+      <p style="font-size:11px; color:#666;">coal.exe will now self-destruct... just kidding about that too.</p>
+    </div>
+  </div>
+  <div class="error-btn-row">
+    <button class="btn-98" id="merryOk">🎄 Merry Christmas!</button>
+  </div>
+</div>
+
+<div class="taskbar">
+  <div class="start-btn">
+    <span class="start-logo">🪟</span> Start
+  </div>
+  <div class="taskbar-clock" id="clock">12:25 AM</div>
+</div>
+
+<script>
+(function() {
+  // Snow
+  const snowContainer = document.getElementById('snow');
+  function createSnowflake() {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.textContent = ['❄','❅','❆','*','·'][Math.floor(Math.random()*5)];
+    flake.style.left = Math.random() * 100 + '%';
+    flake.style.fontSize = (8 + Math.random() * 14) + 'px';
+    flake.style.opacity = 0.3 + Math.random() * 0.7;
+    flake.style.animationDuration = (4 + Math.random() * 6) + 's';
+    flake.style.animationDelay = Math.random() * 3 + 's';
+    snowContainer.appendChild(flake);
+    setTimeout(() => flake.remove(), 12000);
+  }
+  setInterval(createSnowflake, 200);
+
+  // Clock
+  function updateClock() {
+    const d = new Date();
+    document.getElementById('clock').textContent =
+      d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  // Phase 1: Loading
+  const loadingSteps = [
+    { label: 'Initializing naughty_list.db...', status: 'Connecting to North Pole servers...', pct: 10 },
+    { label: 'Loading coal_reserves.dat...', status: 'Reserves: 2,847,291 lumps available', pct: 25 },
+    { label: 'Downloading behavioral_analysis.dll...', status: 'Module loaded (666 KB)', pct: 40 },
+    { label: 'Syncing elf_surveillance_data...', status: '⚠ WARNING: 14 elves reported suspicious activity', pct: 55 },
+    { label: 'Calibrating Naughty-O-Meter™...', status: 'Sensitivity: MAXIMUM', pct: 70 },
+    { label: 'Cross-referencing gift_registry.xml...', status: 'Registry entries: 0 (oof)', pct: 85 },
+    { label: 'Finalizing judgment parameters...', status: 'Algorithm: MERCILESS v2.0', pct: 100 },
+  ];
+
+  const scanSteps = [
+    { label: 'Scanning browser history...', status: '⚠ 47 suspicious searches found', pct: 10, needle: 15 },
+    { label: 'Analyzing screen time data...', status: '⚠ Avg 11.3 hrs/day... yikes', pct: 20, needle: 30 },
+    { label: 'Reviewing text messages...', status: '⚠ 3 unread messages from Mom', pct: 30, needle: 40 },
+    { label: 'Checking if you called grandma...', status: '❌ You did NOT call grandma', pct: 40, needle: 55 },
+    { label: 'Evaluating diet choices...', status: '⚠ 342 pizza orders this year', pct: 50, needle: 62 },
+    { label: 'Auditing "Reply All" incidents...', status: '❌ 7 catastrophic Reply-Alls detected', pct: 60, needle: 70 },
+    { label: 'Reviewing sleep schedule...', status: '⚠ Avg bedtime: 2:47 AM', pct: 70, needle: 75 },
+    { label: 'Scanning for good deeds...', status: '🔍 Searching... still searching...', pct: 80, needle: 80 },
+    { label: 'Cross-referencing excuses database...', status: '⚠ 94% match with known excuses', pct: 90, needle: 88 },
+    { label: 'Computing final verdict...', status: '🎅 Santa is shaking his head...', pct: 100, needle: 95 },
+  ];
+
+  let step = 0;
+
+  function runPhase1() {
+    if (step >= loadingSteps.length) {
+      setTimeout(() => {
+        document.getElementById('phase1').classList.add('hidden');
+        document.getElementById('phase2').classList.remove('hidden');
+        step = 0;
+        setTimeout(runPhase2, 600);
+      }, 500);
+      return;
+    }
+    const s = loadingSteps[step];
+    document.getElementById('progressLabel').textContent = s.label;
+    document.getElementById('progressFill').style.width = s.pct + '%';
+    document.getElementById('statusText').textContent = s.status;
+    step++;
+    setTimeout(runPhase1, 600 + Math.random() * 400);
+  }
+
+  function runPhase2() {
+    if (step >= scanSteps.length) {
+      setTimeout(() => {
+        document.getElementById('phase2').classList.add('hidden');
+        document.getElementById('phase3').classList.remove('hidden');
+      }, 800);
+      return;
+    }
+    const s = scanSteps[step];
+    document.getElementById('scanLabel').textContent = s.label;
+    document.getElementById('scanFill').style.width = s.pct + '%';
+    document.getElementById('scanStatus').textContent = s.status;
+    document.getElementById('needle').style.left = s.needle + '%';
+    step++;
+    setTimeout(runPhase2, 700 + Math.random() * 500);
+  }
+
+  setTimeout(runPhase1, 800);
+
+  // Buttons
+  document.getElementById('appealBtn').addEventListener('click', function() {
+    document.getElementById('errorBox').classList.remove('hidden');
+  });
+  document.getElementById('errorClose').addEventListener('click', function() {
+    document.getElementById('errorBox').classList.add('hidden');
+  });
+  document.getElementById('errorOk').addEventListener('click', function() {
+    document.getElementById('errorBox').classList.add('hidden');
+  });
+  document.getElementById('okBtn').addEventListener('click', function() {
+    document.getElementById('merryBox').classList.remove('hidden');
+  });
+  document.getElementById('merryClose').addEventListener('click', function() {
+    document.getElementById('merryBox').classList.add('hidden');
+  });
+  document.getElementById('merryOk').addEventListener('click', function() {
+    document.getElementById('merryBox').classList.add('hidden');
+  });
+  document.getElementById('closeBtn').addEventListener('click', function() {
+    document.getElementById('merryBox').classList.remove('hidden');
+  });
+})();
+</script>
+</body>
+</html>
